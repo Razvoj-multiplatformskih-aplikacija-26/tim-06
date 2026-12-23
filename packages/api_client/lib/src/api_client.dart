@@ -10,8 +10,6 @@ import 'package:use_cases/use_cases.dart';
 import 'platform_client.dart';
 import 'token_store.dart';
 
-/// Tri ishoda jednog poziva: proslo je, pravilo ga je odbilo, ili server kaze
-/// nesto sto ova verzija aplikacije ne razume.
 sealed class ApiAnswer {
   const ApiAnswer();
 }
@@ -34,8 +32,6 @@ final class ApiRefused extends ApiAnswer {
   final ProblemDto problem;
 }
 
-/// Jedno mesto koje zna kako se razgovara sa serverom: adresa, prijava, rokovi
-/// i prevod gresaka. Repozitorijumi iznad njega znaju samo svoje adrese.
 final class ApiClient {
   ApiClient({
     required this.baseUri,
@@ -57,16 +53,24 @@ final class ApiClient {
 
   Future<ApiAnswer> get(String path, {Map<String, String>? query}) => _send('GET', path, query: query);
 
-  Future<ApiAnswer> post(String path, {Map<String, Object?>? body}) => _send('POST', path, body: body);
+  Future<ApiAnswer> post(String path, {Map<String, Object?>? body, String? idempotencyKey}) =>
+      _send('POST', path, body: body, idempotencyKey: idempotencyKey);
 
   Future<ApiAnswer> delete(String path) => _send('DELETE', path);
 
-  Future<ApiAnswer> _send(String method, String path, {Map<String, String>? query, Map<String, Object?>? body}) async {
+  Future<ApiAnswer> _send(
+      String method,
+      String path, {
+        Map<String, String>? query,
+        Map<String, Object?>? body,
+        String? idempotencyKey,
+      }) async {
     final request = http.Request(method, baseUri.replace(path: path, queryParameters: query))
       ..headers['Accept'] = 'application/json';
     if (!keepsSessionInCookie) {
       if (await tokens.read() case final token?) request.headers['Authorization'] = 'Bearer $token';
     }
+    if (idempotencyKey != null) request.headers[ApiHeaders.idempotencyKey] = idempotencyKey;
     if (body != null) {
       request
         ..headers['Content-Type'] = 'application/json'
@@ -76,8 +80,6 @@ final class ApiClient {
     try {
       response = await _http.send(request).then(http.Response.fromStream).timeout(timeout);
     } on http.ClientException catch (cause) {
-      // Nema mreze ili server ne radi. Ekran ovo prikazuje kao poruku, a ne kao
-      // vrtesku koja se nikada ne zaustavi.
       throw RepositoryException('Server nije dostupan', failure: RepositoryFailure.unreachable, cause: cause);
     } on TimeoutException catch (cause) {
       throw RepositoryException('Server ne odgovara', failure: RepositoryFailure.unreachable, cause: cause);
@@ -95,10 +97,11 @@ final class ApiClient {
         _expirations.add(null);
         throw const RepositoryException('Prijava je istekla', failure: RepositoryFailure.sessionExpired);
       }
+      if (problem.code == ErrorCodes.idempotencyKeyInUse) {
+        throw const RepositoryException('Isti zahtev je jos u obradi', failure: RepositoryFailure.busy);
+      }
       return switch (problem.toDomainError()) {
         final error? => ApiRejected(error),
-      // Kod koji ova verzija ne poznaje. Aplikacija ne pada, nego kaze opstu
-      // recenicu: to je ono sto cuva staru verziju posle izmene pravila.
         null => ApiRefused(problem),
       };
     }
@@ -121,8 +124,6 @@ T readJson<T>(T Function() read) {
   }
 }
 
-/// Za pozive koji ne smeju da budu odbijeni pravilom (citanje): odbijanje je ovde
-/// kvar, a ne ishod.
 T accepted<T>(ApiAnswer answer, T Function(Object? json) read) => switch (answer) {
   ApiAccepted(:final json) => readJson(() => read(json)),
   ApiRejected(:final error) => throw RepositoryException(
@@ -135,8 +136,6 @@ T accepted<T>(ApiAnswer answer, T Function(Object? json) read) => switch (answer
   ),
 };
 
-/// Za pozive koji smeju da budu odbijeni pravilom (izmena): odbijanje je `Failure`,
-/// isti oblik koji bi vratio i domen da je pravilo proverio sam klijent.
 Result<T> resultOf<T>(ApiAnswer answer, T Function(Object? json) read) => switch (answer) {
   ApiAccepted(:final json) => Success(readJson(() => read(json))),
   ApiRejected(:final error) => Failure(error),

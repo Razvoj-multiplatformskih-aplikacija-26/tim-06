@@ -10,6 +10,10 @@ final class ConfirmAscent {
   final AscentRepository ascents;
   final Clock clock;
 
-  Future<Result<Ascent>> call({required AscentId id, required User by}) =>
-      changeStatus(ascents, id, change: (ascent) => confirmAscent(ascent, by: by, now: clock.now()));
+  Future<Result<Ascent>> call({required AscentId id, required User by}) => changeStatus(
+    ascents,
+    id,
+    by: by.id,
+    change: (ascent) => confirmAscent(ascent, by: by, now: clock.now()),
+  );
 }

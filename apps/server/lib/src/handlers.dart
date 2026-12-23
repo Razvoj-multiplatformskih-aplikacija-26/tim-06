@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:api_contract/api_contract.dart';
@@ -7,12 +8,17 @@ import 'package:relic/relic.dart' hide Result;
 import 'package:use_cases/use_cases.dart';
 
 import 'http.dart';
+import 'idempotency.dart';
 import 'postgres_ascents.dart';
 import 'sessions.dart';
 
 final class AscentHandlers {
-  AscentHandlers({required this.ascents, required this.weather, required Clock clock})
-      : _clock = clock,
+  AscentHandlers({
+    required this.ascents,
+    required this.weather,
+    required this.idempotency,
+    required Clock clock,
+  })  : _clock = clock,
         _create = CreateAscentUseCase(ascents: ascents, clock: clock),
         _submit = SubmitAscent(ascents: ascents),
         _confirm = ConfirmAscent(ascents: ascents, clock: clock),
@@ -22,6 +28,8 @@ final class AscentHandlers {
 
   final PostgresAscents ascents;
   final WeatherService weather;
+
+  final Idempotency idempotency;
   final Clock _clock;
   final CreateAscentUseCase _create;
   final SubmitAscent _submit;
@@ -88,10 +96,11 @@ final class AscentHandlers {
 
   Future<Response> archive(Request request) => _change(request, (id, actor) => _archive(id: id, by: actor));
 
-  Future<Response> reject(Request request) => _change(request, (id, actor) async {
-    final body = RejectionDto.fromJson(await readObject(request));
-    return _reject(id: id, by: actor, reason: body.reason);
-  });
+  Future<Response> reject(Request request) async {
+    final raw = await readObject(request);
+    final body = RejectionDto.fromJson(raw);
+    return _change(request, (id, actor) => _reject(id: id, by: actor, reason: body.reason), body: jsonEncode(raw));
+  }
 
   Future<Response> weatherOf(Request request) async {
     final forecast = await weather.forecast(PeakId(_id(request)));
@@ -108,8 +117,21 @@ final class AscentHandlers {
     );
   }
 
-  Future<Response> _change(Request request, Future<Result<Ascent>> Function(AscentId id, User actor) change) async =>
-      respond(await change(AscentId(_id(request)), _actor(request)));
+  Future<Response> _change(
+      Request request,
+      Future<Result<Ascent>> Function(AscentId id, User actor) change, {
+        String? body,
+      }) async {
+    final actor = _actor(request);
+    final id = AscentId(_id(request));
+    final answer = await idempotency.run(
+      user: actor.id,
+      key: idempotencyKeyOf(request),
+      fingerprint: '${request.method} ${request.url.path} ${body ?? ''}',
+      work: () async => payloadOf(await change(id, actor)),
+    );
+    return responseOf(answer.status, answer.body, replayed: answer.replayed);
+  }
 
   User _actor(Request request) => currentSession.get(request).user;
 

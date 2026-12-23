@@ -16,6 +16,7 @@ Future<void> main() async {
   final handlers = AscentHandlers(
     ascents: ascents,
     weather: FakeWeatherService(AscentStore(database), apiKey: config.weatherApiKey, clock: clock),
+    idempotency: Idempotency(database, clock: clock),
     clock: clock,
   );
   final sessions = SessionHandlers(

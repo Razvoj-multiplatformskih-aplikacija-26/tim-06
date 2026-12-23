@@ -8,11 +8,6 @@ import 'package:ui/ui.dart';
 import 'dependencies.dart';
 import 'router.dart';
 
-/// Koren mobilne aplikacije.
-///
-/// `SessionBloc` zivi iznad svega i odlucuje sta se uopste prikazuje.
-/// `AscentsBloc` se pravi tek kada se zna ko je prijavljen, jer bez korisnika
-/// nijedno pravilo ne moze da se primeni.
 class StazeApp extends StatefulWidget {
   const StazeApp({super.key, required this.dependencies});
 
@@ -26,7 +21,6 @@ class _StazeAppState extends State<StazeApp> {
   late final SessionBloc _session = SessionBloc(
     restoreSession: widget.dependencies.restoreSession,
     logOut: widget.dependencies.logOut,
-    // Mobilna aplikacija je za planinare. Isto pravilo, iz domena, vazi i na serveru.
     admits: AccessPolicy.usesMobileApp,
     expirations: widget.dependencies.sessionExpirations,
   )..add(const SessionRestoreRequested());
@@ -90,6 +84,7 @@ class _SignedInState extends State<_SignedIn> {
       child: BlocProvider(
         create: (_) => AscentsBloc(
           repository: dependencies.ascents,
+          feed: dependencies.feed,
           currentUser: widget.user,
           clock: dependencies.clock,
         )..add(const AscentsRequested()),
