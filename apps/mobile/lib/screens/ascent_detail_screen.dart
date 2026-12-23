@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../text/labels.dart';
+import '../widgets/altitude_button.dart';
 import '../widgets/difficulty_pill.dart';
 import '../widgets/elevation_profile.dart';
 import '../widgets/peak_summit_art.dart';
@@ -101,6 +102,10 @@ class AscentDetailScreen extends StatelessWidget {
                     Text('Visinski profil', style: theme.textTheme.labelLarge),
                     const SizedBox(height: 6),
                     ElevationProfile(waypoints: ascent.waypoints),
+                    const SizedBox(height: 10),
+                    // Mogucnost uredjaja: barometar poredi stvarnu visinu sa
+                    // visinom vrha iz kataloga (plugins/altimeter).
+                    Align(alignment: Alignment.centerLeft, child: AltitudeButton(peak: peak)),
                     const SizedBox(height: 20),
                     Text('Tacke na putu', style: theme.textTheme.labelLarge),
                     for (final wp in ascent.waypoints)

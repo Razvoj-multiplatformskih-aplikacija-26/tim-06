@@ -1,6 +1,6 @@
 name: mobile
 description: Staze, mobilna aplikacija za planinare.
-publish_to:
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 0.1.0+1
 
 environment:
@@ -9,6 +9,8 @@ resolution: workspace
 
 
 dependencies:
+  altimeter:
+    path: ../../plugins/altimeter
   api_client:
     path: ../../packages/api_client
   api_contract:

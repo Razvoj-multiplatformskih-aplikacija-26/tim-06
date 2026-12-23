@@ -1,0 +1,47 @@
+name: altimeter
+description: Barometarski visinomer - nadmorska visina iz senzora pritiska, kroz nativni kod.
+version: 0.1.0
+publish_to: none
+
+resolution: workspace
+
+environment:
+  sdk: ^3.13.5
+  flutter: '>=3.27.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: 6.0.0
+  flutter_test:
+    sdk: flutter
+  # Verzija je vezana: novije traze analyzer 13 ili noviji, a drift_dev 2.34
+  # trazi stariji. Radni prostor ima jedan analyzer za sve pakete.
+  pigeon: 27.3.0
+
+flutter:
+  plugin:
+    platforms:
+      # Jedina platforma sa nativnim kodom. Senzor pritiska postoji na delu
+      # Android telefona; kada ga nema, Kotlin vraca „nije podrzano“.
+      android:
+        package: rs.raf.rma.altimeter
+        pluginClass: AltimeterPlugin
+      # Ostale platforme su navedene, iako nemaju nativni kod: platforma koju
+      # pubspec ne navodi ne dobija registraciju, pa poziv iz Darta zavrsi
+      # izuzetkom „channel-error“ umesto porukom korisniku.
+      ios:
+        dartPluginClass: UnknownAltimeter
+      macos:
+        dartPluginClass: UnknownAltimeter
+      windows:
+        dartPluginClass: UnknownAltimeter
+      linux:
+        dartPluginClass: UnknownAltimeter
+      web:
+        pluginClass: AltimeterWeb
+        fileName: altimeter_web.dart

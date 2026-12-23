@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Barometar nije uslov za instalaciju: telefon bez njega aplikaciju i
+         dalje moze da instalira, a plugin tada vraca „nije podrzano“. -->
+    <uses-feature
+        android:name="android.hardware.sensor.barometer"
+        android:required="false" />
+</manifest>
