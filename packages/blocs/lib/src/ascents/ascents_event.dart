@@ -1,5 +1,6 @@
 import 'package:domain/domain.dart';
 import 'package:equatable/equatable.dart';
+import 'package:use_cases/use_cases.dart';
 
 sealed class AscentsEvent extends Equatable {
   const AscentsEvent();
@@ -10,6 +11,28 @@ sealed class AscentsEvent extends Equatable {
 
 final class AscentsRequested extends AscentsEvent {
   const AscentsRequested();
+}
+
+final class AscentsRefreshRequested extends AscentsEvent {
+  const AscentsRefreshRequested();
+}
+
+final class AscentsSnapshotArrived extends AscentsEvent {
+  const AscentsSnapshotArrived(this.snapshot);
+
+  final AscentsSnapshot? snapshot;
+
+  @override
+  List<Object?> get props => [snapshot?.refreshedAt, snapshot?.ascents, snapshot?.pending, snapshot?.rejections];
+}
+
+final class AscentRejectionDismissed extends AscentsEvent {
+  const AscentRejectionDismissed(this.id);
+
+  final int id;
+
+  @override
+  List<Object?> get props => [id];
 }
 
 final class AscentErrorCleared extends AscentsEvent {

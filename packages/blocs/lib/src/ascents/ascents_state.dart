@@ -27,14 +27,47 @@ final class AscentsEmpty extends AscentsState {
 }
 
 final class AscentsLoaded extends AscentsState {
-  const AscentsLoaded(this.ascents, this.peaks, this.mountains, this.users, [this.lastError]);
+  const AscentsLoaded(
+      this.ascents,
+      this.peaks,
+      this.mountains,
+      this.users, {
+        this.lastError,
+        this.lastFailure,
+        this.refreshedAt,
+        this.refreshFailure,
+        this.pending = const <PendingChange>[],
+        this.rejections = const <RejectedChange>[],
+      });
 
   final List<Ascent> ascents;
   final List<Peak> peaks;
   final List<Mountain> mountains;
   final List<User> users;
 
+
   final DomainError? lastError;
+
+  final RepositoryFailure? lastFailure;
+
+  final DateTime? refreshedAt;
+
+  final RepositoryFailure? refreshFailure;
+
+  final List<PendingChange> pending;
+
+  final List<RejectedChange> rejections;
+
+  bool get isOnline => refreshFailure == null;
+
+  bool isWaiting(AscentId id) {
+    for (final change in pending) {
+      if (change.ascentId == id) return true;
+    }
+    return false;
+  }
+
+  RejectedChange? get rejection => rejections.isEmpty ? null : rejections.first;
 
   Peak? peakOf(Ascent ascent) {
     for (final peak in peaks) {
@@ -50,6 +83,13 @@ final class AscentsLoaded extends AscentsState {
     return null;
   }
 
+  Ascent? ascentOf(AscentId id) {
+    for (final ascent in ascents) {
+      if (ascent.id == id) return ascent;
+    }
+    return null;
+  }
+
   String nameOf(UserId id) {
     for (final user in users) {
       if (user.id == id) return user.username;
@@ -59,16 +99,37 @@ final class AscentsLoaded extends AscentsState {
 
   Map<UserId, String> get names => {for (final user in users) user.id: user.username};
 
-  AscentsLoaded copyWith({List<Ascent>? ascents, DomainError? lastError, bool clearError = false}) {
+  AscentsLoaded copyWith({
+    List<Ascent>? ascents,
+    DomainError? lastError,
+    RepositoryFailure? lastFailure,
+    bool clearError = false,
+  }) {
     return AscentsLoaded(
       ascents ?? this.ascents,
       peaks,
       mountains,
       users,
-      clearError ? null : (lastError ?? this.lastError),
+      lastError: clearError ? null : (lastError ?? this.lastError),
+      lastFailure: clearError ? null : (lastFailure ?? this.lastFailure),
+      refreshedAt: refreshedAt,
+      refreshFailure: refreshFailure,
+      pending: pending,
+      rejections: rejections,
     );
   }
 
   @override
-  List<Object?> get props => [ascents, peaks, mountains, users, lastError];
+  List<Object?> get props => [
+    ascents,
+    peaks,
+    mountains,
+    users,
+    lastError,
+    lastFailure,
+    refreshedAt,
+    refreshFailure,
+    pending,
+    rejections,
+  ];
 }

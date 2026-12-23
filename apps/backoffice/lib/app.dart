@@ -21,8 +21,6 @@ class _StazeBackofficeAppState extends State<StazeBackofficeApp> {
   late final SessionBloc _session = SessionBloc(
     restoreSession: widget.dependencies.restoreSession,
     logOut: widget.dependencies.logOut,
-    // Backoffice je za moderatore. Planinar se prijavi ispravno, ali ovde ne ulazi,
-    // i to mu ekran kaze recenicom umesto praznim spiskom.
     admits: AccessPolicy.usesBackoffice,
     expirations: widget.dependencies.sessionExpirations,
   )..add(const SessionRestoreRequested());
@@ -86,6 +84,7 @@ class _SignedInState extends State<_SignedIn> {
       child: BlocProvider(
         create: (_) => AscentsBloc(
           repository: dependencies.ascents,
+          feed: dependencies.feed,
           currentUser: widget.user,
           clock: dependencies.clock,
         )..add(const AscentsRequested()),
