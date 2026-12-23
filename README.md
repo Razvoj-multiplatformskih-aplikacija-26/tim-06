@@ -99,6 +99,21 @@ Tolerancija „na vrhu ste“ je 40 m, jer se barometarska visina racuna prema
 standardnoj atmosferi, a stvarni pritisak se menja sa vremenom
 (`packages/use_cases/lib/src/measure_altitude.dart`).
 
+### Zasto sopstveni plugin, a ne gotov paket
+
+Odbaceno: `sensors_plus`, i manji `flutter_barometer` i `barometer2`. Ti paketi
+daju tok sirovog pritiska u hPa; `sensors_plus` u svojoj dokumentaciji altimetar
+navodi kao *primer upotrebe* tog podatka, ne kao ono sto isporucuje. Ekranu ne
+treba pritisak nego odgovor na pitanje „da li sam na vrhu“, pa plugin vraca ishod
+(`measured`, `notSupported`, `unavailable`, `unknown`) i nadmorsku visinu u
+metrima iz nativnog `SensorManager.getAltitude`, uz prepoznavanje telefona bez
+barometra i prekid posle 3 s bez odgovora.
+
+Uz to, stavka trazi sopstveni plugin kao adapter iza porta, pa bi namirivanje
+zavisnoscu sa pub.dev-a bilo upravo ono sto se ne racuna. Kada bi se
+`sensors_plus` ipak koristio, stajao bi unutar `plugins/altimeter` i ne bi se
+video izvan njega: port, use case, bloc i ekran ostali bi nepromenjeni.
+
 ## Pokretanje iz cistog klona
 
 ```bash
@@ -309,17 +324,17 @@ TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/sessions \
 K=$(uuidgen)
 
 # prvi poziv: potvrda se izvrsava
-curl -si -X POST http://localhost:8080/api/v1/ascents/a-2/confirmation \
+curl -si -X POST http://localhost:8080/api/v1/ascents/a-3/confirmation \
   -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $K"
 # -> 200, staza ima jednu potvrdu vise
 
 # drugi poziv, isti kljuc: isti odgovor iz tabele idempotency_keys
-curl -si -X POST http://localhost:8080/api/v1/ascents/a-2/confirmation \
+curl -si -X POST http://localhost:8080/api/v1/ascents/a-3/confirmation \
   -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $K"
 # -> 200 i zaglavlje idempotent-replayed: true; drugi upis se ne desi
 
 # isti kljuc, drugi zahtev
-curl -si -X POST http://localhost:8080/api/v1/ascents/a-2/archival \
+curl -si -X POST http://localhost:8080/api/v1/ascents/a-3/archival \
   -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $K"
 # -> 422 "code": "idempotency-key-reused"; nista se ne izvrsava
 ```

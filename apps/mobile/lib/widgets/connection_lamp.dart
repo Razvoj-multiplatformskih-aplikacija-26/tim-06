@@ -5,11 +5,6 @@ import 'package:ui_text/ui_text.dart';
 
 import '../text/labels.dart';
 
-/// Stanje veze i vreme poslednjeg uspesnog osvezavanja, uvek na ekranu.
-///
-/// Podaci na ekranu su iz lokalne baze, pa mogu da budu stari. Ova traka je
-/// jedino mesto koje korisniku kaze koliko su stari i zasto: bez nje bi
-/// planinar u planini mislio da gleda ono sto je na serveru.
 class ConnectionLamp extends StatelessWidget {
   const ConnectionLamp({super.key});
 
@@ -26,6 +21,7 @@ class ConnectionLamp extends StatelessWidget {
         final refreshedAt = state.refreshedAt;
 
         final label = switch ((online, refreshedAt)) {
+          (true, final DateTime at) => 'Na mrezi · osvezeno ${clockTime(at)}',
           (true, _) => 'Na mrezi',
           (false, final DateTime at) => 'Van mreze · poslednja veza ${clockTime(at)}',
           (false, _) => 'Van mreze',
@@ -84,3 +80,4 @@ class ConnectionLamp extends StatelessWidget {
     );
   }
 }
+
