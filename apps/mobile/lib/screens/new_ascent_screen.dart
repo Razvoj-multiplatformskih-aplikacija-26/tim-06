@@ -104,7 +104,11 @@ class _NewAscentScreenState extends State<NewAscentScreen> {
     AscentsState afterCreate;
     try {
       afterCreate = await bloc.stream
-          .firstWhere((s) => s is AscentsLoaded && (s.ascents.length > beforeCount || s.lastError != null))
+          .firstWhere(
+            (s) =>
+        s is AscentsLoaded &&
+            (s.ascents.length > beforeCount || s.lastError != null || s.lastFailure != null),
+      )
           .timeout(const Duration(seconds: 15));
     } on TimeoutException {
       if (mounted) {
@@ -117,7 +121,9 @@ class _NewAscentScreenState extends State<NewAscentScreen> {
 
     if (afterCreate is! AscentsLoaded) return;
 
-    if (afterCreate.lastError != null) {
+    // Nova staza trazi mrezu: kada je nema, Bloc javlja kvar veze, a ne
+    // odbijanje pravila. Poruku prikazuje ljuska ekrana.
+    if (afterCreate.lastError != null || afterCreate.lastFailure != null) {
       return;
     }
 

@@ -2,11 +2,12 @@ import 'package:blocs/blocs.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:fake_data/fake_data.dart';
-import '../text/labels.dart';
-import '../widgets/status_pill.dart';
 import 'package:go_router/go_router.dart';
+
+import '../text/labels.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/pending_pill.dart';
+import '../widgets/status_pill.dart';
 
 class MyAscentsTab extends StatelessWidget {
   const MyAscentsTab({super.key});
@@ -26,7 +27,8 @@ class MyAscentsTab extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
 
-          final mine = state.ascents.where((a) => a.authorId == currentUser.id).toList();
+          final me = context.read<AscentsBloc>().currentUser;
+          final mine = state.ascents.where((a) => a.authorId == me.id).toList();
           if (mine.isEmpty) {
             return const Center(child: Text('Niste upisali nijednu stazu.'));
           }
@@ -38,6 +40,7 @@ class MyAscentsTab extends StatelessWidget {
             itemBuilder: (context, index) {
               final ascent = mine[index];
               final peak = state.peakOf(ascent);
+              final pending = state.isWaiting(ascent.id);
               final missing = requiredConfirmations - confirmationCount(ascent.status);
               final caption = switch (ascent.status) {
                 Draft() => 'Priprema na uredjaju, jos nije poslata.',
@@ -60,6 +63,7 @@ class MyAscentsTab extends StatelessWidget {
                           Expanded(
                             child: Text(peak?.name ?? 'Nepoznat vrh', style: Theme.of(context).textTheme.titleMedium),
                           ),
+                          if (pending) ...[const PendingPill(), const SizedBox(width: 6)],
                           StatusPill(status: ascent.status),
                         ],
                       ),
@@ -70,11 +74,14 @@ class MyAscentsTab extends StatelessWidget {
                         children: [
                           if (ascent.status is Draft)
                             FilledButton(
-                              onPressed: () async {
+                              onPressed: pending
+                                  ? null
+                                  : () async {
                                 final ok = await confirmAction(
                                   context,
                                   title: 'Poslati stazu na potvrdu?',
-                                  text: '${ascent.title.text} postaje vidljiva drugim planinarima.',
+                                  text: '${ascent.title.text} postaje vidljiva drugim planinarima. '
+                                      'Bez mreze se cuva na telefonu i salje kada se veza vrati.',
                                   action: 'Posalji',
                                 );
                                 if (!ok || !context.mounted) return;
@@ -85,7 +92,9 @@ class MyAscentsTab extends StatelessWidget {
                           if (ascent.status is Draft || ascent.status is Proposed) ...[
                             const SizedBox(width: 8),
                             OutlinedButton(
-                              onPressed: () async {
+                              onPressed: pending
+                                  ? null
+                                  : () async {
                                 final ok = await confirmAction(
                                   context,
                                   title: 'Povuci stazu?',

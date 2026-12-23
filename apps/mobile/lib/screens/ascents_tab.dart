@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../text/labels.dart';
 import '../widgets/difficulty_pill.dart';
 import '../widgets/peak_summit_art.dart';
-import '../dependencies.dart';
 
 class AscentsTab extends StatefulWidget {
   const AscentsTab({super.key});
@@ -36,7 +35,7 @@ class _AscentsTabState extends State<AscentsTab> {
             tooltip: 'Jos',
             onSelected: (value) {
               if (value == 'reload') {
-                context.read<AscentsBloc>().add(const AscentsRequested());
+                context.read<AscentsBloc>().add(const AscentsRefreshRequested());
               }
             },
             itemBuilder: (context) => const [
@@ -53,7 +52,7 @@ class _AscentsTabState extends State<AscentsTab> {
               icon: Icons.cloud_off,
               title: 'Staze se nisu ucitale.',
               action: FilledButton(
-                onPressed: () => context.read<AscentsBloc>().add(const AscentsRequested()),
+                onPressed: () => context.read<AscentsBloc>().add(const AscentsRefreshRequested()),
                 child: const Text('Pokusaj ponovo'),
               ),
             ),

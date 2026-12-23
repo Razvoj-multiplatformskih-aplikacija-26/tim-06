@@ -1,5 +1,22 @@
 
 import 'package:domain/domain.dart';
+import 'package:use_cases/use_cases.dart';
+
+/// Sat i minut, po vremenu telefona: korisnik „poslednju vezu“ cita kao sat na
+/// zidu, a ne kao UTC iz baze.
+String clockTime(DateTime instant) {
+  final local = instant.toLocal();
+  return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+}
+
+/// Ime radnje onako kako ga korisnik vidi na dugmetu koje ju je napravilo.
+String changeLabel(AscentChangeKind kind) => switch (kind) {
+  AscentChangeKind.submission => 'Posalji na potvrdu',
+  AscentChangeKind.confirmation => 'Potvrdi',
+  AscentChangeKind.publication => 'Objavi',
+  AscentChangeKind.rejection => 'Odbij',
+  AscentChangeKind.archival => 'Povuci',
+};
 
 String statusLabel(AscentStatus status) => switch (status) {
   Draft() => 'Priprema',

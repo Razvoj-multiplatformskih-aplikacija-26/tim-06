@@ -3,7 +3,6 @@ import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:fake_data/fake_data.dart';
 import '../text/labels.dart';
 import '../widgets/difficulty_pill.dart';
 import '../widgets/elevation_profile.dart';
@@ -184,7 +183,13 @@ class _Actions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAuthor = ascent.authorId == currentUser.id;
+    final bloc = context.read<AscentsBloc>();
+    final me = bloc.currentUser;
+    final state = bloc.state;
+    final isAuthor = ascent.authorId == me.id;
+    // Dok izmena ceka slanje, dugme se ne nudi ponovo: isti posao ne treba
+    // da udje u red dvaput.
+    final pending = state is AscentsLoaded && state.isWaiting(ascent.id);
 
     if (ascent.status is Published) {
       return FilledButton.icon(
@@ -195,7 +200,7 @@ class _Actions extends StatelessWidget {
     }
     if (ascent.status is Draft && isAuthor) {
       return FilledButton(
-        onPressed: () async {
+        onPressed: pending ? null : () async {
           final ok = await confirmAction(
             context,
             title: 'Poslati stazu na potvrdu?',
@@ -205,13 +210,13 @@ class _Actions extends StatelessWidget {
           if (!ok || !context.mounted) return;
           context.read<AscentsBloc>().add(AscentSubmitted(ascent.id));
         },
-        child: const Text('Posalji na potvrdu'),
+        child: Text(pending ? 'Ceka slanje' : 'Posalji na potvrdu'),
       );
     }
     if (ascent.status is Proposed && !isAuthor) {
-      final already = (ascent.status as Proposed).confirmedBy.contains(currentUser.id);
+      final already = (ascent.status as Proposed).confirmedBy.contains(me.id);
       return FilledButton(
-        onPressed: already ? null : () async {
+        onPressed: (already || pending) ? null : () async {
           final ok = await confirmAction(
             context,
             title: 'Potvrditi stazu?',
@@ -221,7 +226,13 @@ class _Actions extends StatelessWidget {
           if (!ok || !context.mounted) return;
           context.read<AscentsBloc>().add(AscentConfirmed(ascent.id));
         },
-        child: Text(already ? 'Vec potvrdjeno' : 'Potvrdi stazu'),
+        child: Text(
+          already
+              ? 'Vec potvrdjeno'
+              : pending
+              ? 'Ceka slanje'
+              : 'Potvrdi stazu',
+        ),
       );
     }
     return const SizedBox.shrink();

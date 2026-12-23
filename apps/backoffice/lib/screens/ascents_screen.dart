@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../dependencies.dart';
 import '../text/domain_errors.dart';
+import '../widgets/connection_lamp.dart';
 import 'loaded_view.dart';
 import 'message_view.dart';
 
@@ -158,7 +159,7 @@ class _AscentsScreenState extends State<AscentsScreen> {
                 tooltip: 'Još',
                 onSelected: (value) {
                   if (value == 'reload') {
-                    context.read<AscentsBloc>().add(const AscentsRequested());
+                    context.read<AscentsBloc>().add(const AscentsRefreshRequested());
                   } else if (value == 'logout') {
                     context.read<SessionBloc>().add(const SessionLogOutRequested());
                   }
@@ -176,26 +177,33 @@ class _AscentsScreenState extends State<AscentsScreen> {
               icon: Icons.cloud_off,
               title: 'Podaci se nisu učitali.',
               action: FilledButton(
-                onPressed: () => context.read<AscentsBloc>().add(const AscentsRequested()),
+                onPressed: () => context.read<AscentsBloc>().add(const AscentsRefreshRequested()),
                 child: const Text('Pokušaj ponovo'),
               ),
             ),
             AscentsEmpty() => const MessageView(icon: Icons.inbox_outlined, title: 'Još nema nijedne staze.'),
-            AscentsLoaded() => LoadedView(
-              state: state,
-              list: _visible(state),
-              selected: _selected(state),
-              filter: _filter,
-              searchController: _searchController,
-              focusNode: _focusNode,
-              onFilter: (value) => setState(() => _filter = value),
-              onQuery: (value) => setState(() => _query = value),
-              onSelect: (ascent) => _select(ascent.id),
-              onClose: () => _select(null),
-              onMove: _move,
-              onPublish: _publish,
-              onReject: _reject,
-              onArchive: _archive,
+            AscentsLoaded() => Column(
+              children: [
+                const ConnectionLamp(),
+                Expanded(
+                  child: LoadedView(
+                    state: state,
+                    list: _visible(state),
+                    selected: _selected(state),
+                    filter: _filter,
+                    searchController: _searchController,
+                    focusNode: _focusNode,
+                    onFilter: (value) => setState(() => _filter = value),
+                    onQuery: (value) => setState(() => _query = value),
+                    onSelect: (ascent) => _select(ascent.id),
+                    onClose: () => _select(null),
+                    onMove: _move,
+                    onPublish: _publish,
+                    onReject: _reject,
+                    onArchive: _archive,
+                  ),
+                ),
+              ],
             ),
           },
         );
