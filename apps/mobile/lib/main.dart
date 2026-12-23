@@ -13,7 +13,10 @@ Future<void> main() async {
   if (kDebugMode) Bloc.observer = ConsoleBlocObserver(debugPrint);
 
   // Za rad bez servera zamenite ovu liniju sa: AppDependencies.fake()
-  final dependencies = AppDependencies.server(baseUri: serverAddress(), tokens: const SecureTokenStore());
+  const useFake = bool.fromEnvironment('FAKE_DATA');
+  final dependencies = useFake
+      ? AppDependencies.fake()
+      : AppDependencies.server(baseUri: serverAddress(), tokens: const SecureTokenStore());
 
   runApp(StazeApp(dependencies: dependencies));
 }

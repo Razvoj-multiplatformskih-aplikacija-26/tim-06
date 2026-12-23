@@ -12,7 +12,7 @@ kodu.
 | Pregled staza (tab „Staze“) | da | čita se lokalna baza, ne server |
 | Detalj staze, tačke na putu, visinski profil | da | isti izvor podataka |
 | Tab „Potvrde“ i tab „Moje staze“ | da | isti izvor podataka |
-| Praćenje rute (GPS) | da | ne dodiruje server |
+| Praćenje rute (stikliranje tacaka) | da | ne dodiruje server |
 | **Pošalji na potvrdu** (`submission`) | **da**, kroz red | autor odlučuje o svojoj pripremi |
 | **Potvrdi stazu** (`confirmation`) | **da**, kroz red | planinar potvrđuje stazu koju je upravo prešao, na terenu |
 | **Povuci** (`archival`) | **da**, kroz red | autor povlači svoj predlog i bez signala |

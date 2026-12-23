@@ -123,7 +123,7 @@ class _RouteProgressScreenState extends State<RouteProgressScreen> {
             color: theme.colorScheme.surfaceContainerHighest,
             child: const Padding(
               padding: EdgeInsets.all(14),
-              child: Text('Stikliranje radi bez signala. GPS pracenje dolazi u KT3.'),
+              child: Text('Stikliranje radi bez signala.'),
             ),
           ),
         ],
