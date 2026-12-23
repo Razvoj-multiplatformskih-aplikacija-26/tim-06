@@ -10,6 +10,7 @@ export 'src/ascent/ascent_status.dart';
 export 'src/ascent/ascent_title.dart';
 export 'src/ascent/create_ascent.dart';
 export 'src/ascent/edit_ascent.dart';
+export 'src/ascent/same_intent.dart';
 export 'src/ascent/transitions.dart';
 export 'src/ascent/waypoint.dart';
 export 'src/catalog/mountain.dart';

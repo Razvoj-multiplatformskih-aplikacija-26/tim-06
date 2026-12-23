@@ -123,6 +123,12 @@ final class Archived extends AscentStatus {
   String toString() => 'Archived(by $archivedBy at $at)';
 }
 
+Set<UserId> confirmersOf(AscentStatus status) => switch (status) {
+  Proposed(:final confirmedBy) => confirmedBy,
+  Confirmed(:final confirmedBy) => confirmedBy,
+  Draft() || Published() || Rejected() || Archived() => const <UserId>{},
+};
+
 bool canTransition(AscentStatus from, AscentStatus to) => switch ((from, to)) {
   (Draft(), Proposed()) => true,
   (Draft(), Archived()) => true,
