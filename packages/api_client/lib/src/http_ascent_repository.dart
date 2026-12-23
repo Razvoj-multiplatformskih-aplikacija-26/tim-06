@@ -5,15 +5,11 @@ import 'package:use_cases/use_cases.dart';
 
 import 'api_client.dart';
 
-/// Isti port koji u KT1 puni lista u memoriji, ovde ispunjen serverom.
-/// Zato Bloc i ekrani ne znaju odakle podaci dolaze i nisu se promenili.
-final class HttpAscentRepository implements AscentRepository {
+final class HttpAscentRepository implements AscentRepository, AscentSender {
   HttpAscentRepository(this._api);
 
   final ApiClient _api;
 
-  /// Planine, vrhovi i imena menjaju se retko, a ekran ih trazi tri puta za redom.
-  /// Zato se jedan poziv pamti; `refresh` ga baca kada treba ponovo.
   Future<CatalogDto>? _catalog;
 
   void refresh() => _catalog = null;
@@ -57,7 +53,6 @@ final class HttpAscentRepository implements AscentRepository {
 
   @override
   Future<Result<Ascent>> add(Ascent ascent) async {
-    // Identifikator, autor i pocetno stanje ne idu na mrezu: njih odredjuje server.
     final body = NewAscentDto(
       peakId: ascent.peakId.value,
       title: ascent.title.text,
@@ -69,20 +64,44 @@ final class HttpAscentRepository implements AscentRepository {
     );
     return resultOf(await _api.post(ApiPaths.ascents, body: body.toJson()), _ascent);
   }
-
-  /// Promena stanja nije upis novog zapisa nego poziv radnje, pa svaka ima svoju
-  /// adresu. Server ponovo pokrece isto pravilo nad svojim podacima; telo zahteva
-  /// nosi samo ono sto pravilo ne moze da izvede samo, a to je razlog odbijanja.
   @override
-  Future<Result<Ascent>> replace(Ascent ascent, {required AscentStatus from}) async {
-    final id = ascent.id.value;
-    final answer = await switch ((from, ascent.status)) {
-      (Draft(), Proposed()) => _api.post(ApiPaths.submission(id)),
-      (Proposed(), Proposed() || Confirmed()) => _api.post(ApiPaths.confirmation(id)),
-      (_, Published()) => _api.post(ApiPaths.publication(id)),
-      (_, Rejected(:final reason)) => _api.post(ApiPaths.rejection(id), body: RejectionDto(reason: reason).toJson()),
-      (_, Archived()) => _api.post(ApiPaths.archival(id)),
-      _ => throw ArgumentError.value(ascent, 'ascent', 'Nepoznat prelaz: $from -> ${ascent.status}'),
+  Future<Result<Ascent>> replace(Ascent ascent, {required AscentStatus from}) {
+    final kind = changeKindOf(from, ascent.status);
+    if (kind == null) {
+      throw ArgumentError.value(ascent, 'ascent', 'Nepoznat prelaz: $from -> ${ascent.status}');
+    }
+    final reason = switch (ascent.status) {
+      Rejected(:final reason) => reason,
+      _ => null,
+    };
+    return _change(ascent.id, kind, reason: reason);
+  }
+
+  @override
+  Future<Result<Ascent>> send(
+      AscentId id,
+      AscentChangeKind kind, {
+        required String idempotencyKey,
+        String? reason,
+      }) => _change(id, kind, reason: reason, idempotencyKey: idempotencyKey);
+
+  Future<Result<Ascent>> _change(
+      AscentId id,
+      AscentChangeKind kind, {
+        String? reason,
+        String? idempotencyKey,
+      }) async {
+    final value = id.value;
+    final answer = await switch (kind) {
+      AscentChangeKind.submission => _api.post(ApiPaths.submission(value), idempotencyKey: idempotencyKey),
+      AscentChangeKind.confirmation => _api.post(ApiPaths.confirmation(value), idempotencyKey: idempotencyKey),
+      AscentChangeKind.publication => _api.post(ApiPaths.publication(value), idempotencyKey: idempotencyKey),
+      AscentChangeKind.rejection => _api.post(
+        ApiPaths.rejection(value),
+        body: RejectionDto(reason: reason ?? '').toJson(),
+        idempotencyKey: idempotencyKey,
+      ),
+      AscentChangeKind.archival => _api.post(ApiPaths.archival(value), idempotencyKey: idempotencyKey),
     };
     return resultOf(answer, _ascent);
   }

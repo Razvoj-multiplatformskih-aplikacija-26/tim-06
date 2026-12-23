@@ -24,3 +24,10 @@ abstract final class ApiPaths {
 abstract final class ApiCookies {
   static const session = 'staze_session';
 }
+
+abstract final class ApiHeaders {
+  static const idempotencyKey = 'Idempotency-Key';
+
+  static const idempotentReplayed = 'Idempotent-Replayed';
+}
+

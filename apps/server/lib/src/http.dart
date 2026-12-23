@@ -37,6 +37,34 @@ Response respond(Result<Ascent> result, {int status = 200}) => switch (result) {
   Failure(:final error) => problem(error),
 };
 
+({int status, String body}) payloadOf(Result<Ascent> result, {int status = 200}) {
+  switch (result) {
+    case Success(:final value):
+      return (status: status, body: jsonEncode(value.toDto().toJson()));
+    case Failure(:final error):
+      final problem = error.toProblem();
+      return (status: problem.status, body: jsonEncode(problem.toJson()));
+  }
+}
+
+Response responseOf(int status, String body, {bool replayed = false}) {
+  final response = Response(
+    status,
+    body: Body.fromString(body, mimeType: status >= 400 ? _problemMimeType : MimeType.json),
+  );
+  if (!replayed) return response;
+  return response.copyWith(
+    headers: response.headers.transform((headers) => headers[ApiHeaders.idempotentReplayed] = ['true']),
+  );
+}
+
+String? idempotencyKeyOf(Request request) {
+  final values = request.headers[ApiHeaders.idempotencyKey];
+  if (values == null || values.isEmpty) return null;
+  final key = values.first.trim();
+  return key.isEmpty ? null : key;
+}
+
 Middleware handleErrors() =>
         (Handler next) => (Request request) async {
       try {
